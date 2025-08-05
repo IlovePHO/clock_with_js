@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>25 + 5 Clock - FCC</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #282c34;
+    color: white;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px;
+  }
+  #break-label, #session-label {
+    font-weight: bold;
+    font-size: 1.3rem;
+    margin-bottom: 0.3rem;
+  }
+  .length-control {
+    margin: 20px;
+    display: inline-block;
+    user-select: none;
+  }
+  .length-control button {
+    background-color: #61dafb;
+    border: none;
+    color: black;
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    margin: 0 5px;
+    cursor: pointer;
+    border-radius: 5px;
+  }
+  #time-left {
+    font-size: 5rem;
+    margin: 30px 0;
+    user-select: none;
+  }
+  #timer-label {
+    font-size: 2rem;
+    margin-bottom: 10px;
+  }
+  #start_stop, #reset {
+    background-color: #61dafb;
+    border: none;
+    padding: 10px 20px;
+    margin: 10px;
+    font-size: 1.3rem;
+    border-radius: 5px;
+    cursor: pointer;
+    color: black;
+    user-select: none;
+  }
+  #start_stop:hover, #reset:hover, .length-control button:hover {
+    background-color: #21a1f1;
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<!-- FreeCodeCamp test script -->
+<script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+
+<!-- React 17 and ReactDOM 17 -->
+<script src="https://unpkg.com/react@17/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js" crossorigin></script>
+
+<script>
+  const { useState, useEffect, useRef } = React;
+
+  function App() {
+    const [breakLength, setBreakLength] = useState(5);
+    const [sessionLength, setSessionLength] = useState(25);
+    const [timeLeft, setTimeLeft] = useState(25 * 60);
+    const [timerLabel, setTimerLabel] = useState("Session");
+    const [isRunning, setIsRunning] = useState(false);
+    const timerRef = useRef(null);
+    const beepRef = useRef(null);
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`;
+    }
+
+    function changeBreakLength(amount) {
+      if (isRunning) return;
+      setBreakLength(prev => {
+        let val = prev + amount;
+        if (val < 1) val = 1;
+        if (val > 60) val = 60;
+        return val;
+      });
+    }
+
+    function changeSessionLength(amount) {
+      if (isRunning) return;
+      setSessionLength(prev => {
+        let val = prev + amount;
+        if (val < 1) val = 1;
+        if (val > 60) val = 60;
+        setTimeLeft(val * 60);
+        return val;
+      });
+    }
+
+    useEffect(() => {
+      if (isRunning) {
+        timerRef.current = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev === 0) {
+              beepRef.current.play();
+              if (timerLabel === "Session") {
+                setTimerLabel("Break");
+                return breakLength * 60;
+              } else {
+                setTimerLabel("Session");
+                return sessionLength * 60;
+              }
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      } else {
+        clearInterval(timerRef.current);
+      }
+      return () => clearInterval(timerRef.current);
+    }, [isRunning, breakLength, sessionLength, timerLabel]);
+
+    function handleReset() {
+      clearInterval(timerRef.current);
+      setIsRunning(false);
+      setBreakLength(5);
+      setSessionLength(25);
+      setTimerLabel("Session");
+      setTimeLeft(25 * 60);
+      beepRef.current.pause();
+      beepRef.current.currentTime = 0;
+    }
+
+    function handleStartStop() {
+      setIsRunning(prev => !prev);
+    }
+
+    return (
+      React.createElement("div", { id: "clock" },
+        React.createElement("h1", null, "25 + 5 Clock"),
+        React.createElement("div", { className: "length-control" },
+          React.createElement("div", { id: "break-label" }, "Break Length"),
+          React.createElement("button", { id: "break-decrement", onClick: () => changeBreakLength(-1), "aria-label": "Decrease break length" }, "-"),
+          React.createElement("span", { id: "break-length" }, breakLength),
+          React.createElement("button", { id: "break-increment", onClick: () => changeBreakLength(1), "aria-label": "Increase break length" }, "+")
+        ),
+        React.createElement("div", { className: "length-control" },
+          React.createElement("div", { id: "session-label" }, "Session Length"),
+          React.createElement("button", { id: "session-decrement", onClick: () => changeSessionLength(-1), "aria-label": "Decrease session length" }, "-"),
+          React.createElement("span", { id: "session-length" }, sessionLength),
+          React.createElement("button", { id: "session-increment", onClick: () => changeSessionLength(1), "aria-label": "Increase session length" }, "+")
+        ),
+        React.createElement("div", { id: "timer" },
+          React.createElement("div", { id: "timer-label" }, timerLabel),
+          React.createElement("div", { id: "time-left", "aria-live": "assertive", "aria-atomic": "true" }, formatTime(timeLeft))
+        ),
+        React.createElement("button", { id: "start_stop", onClick: handleStartStop }, isRunning ? "Pause" : "Start"),
+        React.createElement("button", { id: "reset", onClick: handleReset }, "Reset"),
+        React.createElement("audio", {
+          id: "beep",
+          preload: "auto",
+          src: "https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg",
+          ref: beepRef
+        })
+      )
+    );
+  }
+
+  ReactDOM.render(React.createElement(App), document.getElementById("root"));
+</script>
+
+</body>
+</html>
